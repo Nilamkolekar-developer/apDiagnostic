@@ -1,0 +1,101 @@
+class FreezeFrameModel {
+  int? id;
+  String? ffSet;
+  bool? isActive;
+  List<FreezeFrameCode>? freezeFrameCode;
+
+  FreezeFrameModel({this.id, this.ffSet, this.isActive, this.freezeFrameCode});
+
+  factory FreezeFrameModel.fromJson(Map<String, dynamic> json) {
+    return FreezeFrameModel(
+      id: json['id'],
+      ffSet: json['ff_set'],
+      isActive: json['is_active'],
+      freezeFrameCode: json['freeze_frame_code'] != null
+          ? (json['freeze_frame_code'] as List)
+              .map((i) => FreezeFrameCode.fromJson(i))
+              .toList()
+          : null,
+    );
+  }
+}
+
+class FreezeFrameCode {
+  int? id;
+  String? code;
+  String? desc;
+  int? bytePosition;
+  int? length;
+  int? priority;
+  bool? bitcoded;
+  int? noofBits;
+  int? startBit;
+  double? resolution;
+  double? offset;
+  String? messageType;
+  String? unit;
+  String? endian;
+  String? numType;
+
+  FreezeFrameCode({
+    this.id, this.code, this.desc, this.bytePosition, this.length,
+    this.priority, this.bitcoded, this.noofBits, this.startBit,
+    this.resolution, this.offset, this.messageType, this.unit,
+    this.endian, this.numType,
+  });
+
+  factory FreezeFrameCode.fromJson(Map<String, dynamic> json) {
+    return FreezeFrameCode(
+      id: json['id'],
+      code: json['code'],
+      desc: json['desc'],
+      bytePosition: json['byte_position'],
+      length: json['length'],
+      priority: json['priority'],
+      bitcoded: json['bitcoded'],
+      noofBits: json['noofBits'],
+      startBit: json['startBit'],
+      // Ensuring numeric safety for double fields
+      resolution: (json['resolution'] as num?)?.toDouble(),
+      offset: (json['offset'] as num?)?.toDouble(),
+      messageType: json['message_type'],
+      unit: json['unit'],
+      endian: json['endian'],
+      numType: json['num_type'],
+    );
+  }
+}
+
+class FreezeFrameResponseModel {
+  String? status;
+  List<FreezeFrame>? dtcs;
+  int? noofdtc;
+
+  FreezeFrameResponseModel({this.status, this.dtcs, this.noofdtc});
+
+  factory FreezeFrameResponseModel.fromJson(Map<String, dynamic> json) {
+    return FreezeFrameResponseModel(
+      status: json['status'],
+      noofdtc: json['noofdtc'],
+      dtcs: json['dtcs'] != null
+          ? (json['dtcs'] as List).map((i) => FreezeFrame.fromJson(i)).toList()
+          : null,
+    );
+  }
+}
+
+class FreezeFrame {
+  String? code;
+  int? priority;
+  String? value;
+
+  FreezeFrame({this.code, this.priority, this.value});
+
+  factory FreezeFrame.fromJson(Map<String, dynamic> json) {
+    return FreezeFrame(
+      code: json['code'],
+      priority: json['priority'],
+      value: json['value'],
+    );
+  }
+}
