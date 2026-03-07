@@ -30,18 +30,35 @@ class FreezeFrameCode {
   bool? bitcoded;
   int? noofBits;
   int? startBit;
+  dynamic startBitPosition;
+  dynamic endBitPosition;
   double? resolution;
   double? offset;
   String? messageType;
   String? unit;
   String? endian;
   String? numType;
+  List<dynamic>? freezframeMessages;
 
   FreezeFrameCode({
-    this.id, this.code, this.desc, this.bytePosition, this.length,
-    this.priority, this.bitcoded, this.noofBits, this.startBit,
-    this.resolution, this.offset, this.messageType, this.unit,
-    this.endian, this.numType,
+    this.id,
+    this.code,
+    this.desc,
+    this.bytePosition,
+    this.length,
+    this.priority,
+    this.bitcoded,
+    this.noofBits,
+    this.startBit,
+    this.startBitPosition,
+    this.endBitPosition,
+    this.resolution,
+    this.offset,
+    this.messageType,
+    this.unit,
+    this.endian,
+    this.numType,
+    this.freezframeMessages,
   });
 
   factory FreezeFrameCode.fromJson(Map<String, dynamic> json) {
@@ -55,17 +72,43 @@ class FreezeFrameCode {
       bitcoded: json['bitcoded'],
       noofBits: json['noofBits'],
       startBit: json['startBit'],
-      // Ensuring numeric safety for double fields
+      startBitPosition: json['start_bit_position'],
+      endBitPosition: json['end_bit_position'],
       resolution: (json['resolution'] as num?)?.toDouble(),
       offset: (json['offset'] as num?)?.toDouble(),
       messageType: json['message_type'],
       unit: json['unit'],
       endian: json['endian'],
       numType: json['num_type'],
+      freezframeMessages: json['freezframe_messages'] != null
+          ? List<dynamic>.from(json['freezframe_messages'])
+          : [],
     );
   }
-}
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'code': code,
+      'desc': desc,
+      'byte_position': bytePosition,
+      'length': length,
+      'priority': priority,
+      'bitcoded': bitcoded,
+      'noofBits': noofBits,
+      'startBit': startBit,
+      'start_bit_position': startBitPosition,
+      'end_bit_position': endBitPosition,
+      'resolution': resolution,
+      'offset': offset,
+      'message_type': messageType,
+      'unit': unit,
+      'endian': endian,
+      'num_type': numType,
+      'freezframe_messages': freezframeMessages,
+    };
+  }
+}
 class FreezeFrameResponseModel {
   String? status;
   List<FreezeFrame>? dtcs;

@@ -750,7 +750,7 @@ Future<List<ReadParameterResponseIvn>> ivnReadParameters(
       
       // 1. Request the specific IVN Frame from the hardware
       // item.frameId maps to 'FramID' from your JSON
-      var getivnframe = await _dongleComm.CAN_IVNRxFrame(item.frameId ?? "");
+      var getivnframe = await _dongleComm.CAN_IVNRxFrame(item.framID ?? "");
 
       if (getivnframe.ecuResponseStatus == "NOERROR") {
         Uint8List rxArray = Uint8List.fromList(getivnframe.actualFrameBytes ?? []);
@@ -1402,49 +1402,170 @@ Future<ResponseArrayStatus> iorTestParameters({
 
 bool activeCon = false;
 
+// Future<ResponseArrayStatus> iorTestParameters2({
+//    SeedKeyIndexType? seedKeyIndex1,
+//    WriteParameterIndex? writeParameterIndex,
+//    String? startCommand,
+//    String? requestCommand,
+//    String? stopCommand,
+//    bool? inputTestCondition,
+//    int? bitPosition,
+//    List<String>? activeCommands,
+//    String? completeCommand,
+//    String? failCommand,
+//    bool? isStop,
+//    int? timeBase,
+//    bool? isTimebase,
+// }) async {
+//   print("-------START IOR TEST METHOD-------");
+//   ResponseArrayStatus responseArrayStatus = ResponseArrayStatus();
+
+//   if (!isStop) {
+//     // 1. Timer Logic (Async Background Task)
+//     if (isTimebase && timeBase > 0) {
+//       stopTimer = true;
+//       testCondition = true;
+//       int localTimeCounter = timeBase;
+
+//       Timer.periodic(const Duration(seconds: 1), (timer) async {
+//         localTimeCounter -= 1;
+//         print("Count : $localTimeCounter");
+
+//         if (localTimeCounter < 1 && testCondition) {
+//           print("Condition True : $localTimeCounter");
+//           stopTimer = testCondition = false;
+//           timer.cancel();
+          
+//           print("-------STOP COMMAND SENDING-------");
+//           // Note: In Flutter, we await the result rather than using .Result
+//           var stopResult = await _dongleComm.CAN_TxRx(
+//             stopCommand.length ~/ 2, 
+//             stopCommand
+//           );
+          
+//           if (stopResult.ecuResponseStatus == "NOERROR") {
+//             print("Test Stopped successfully via Timer");
+//           }
+//         }
+
+//         if (!stopTimer) timer.cancel();
+//       });
+//     } else {
+//       testCondition = true;
+//     }
+
+//     // 2. Polling Loop (Request Status)
+//     while (testCondition) {
+//       responseArrayStatus = await _dongleComm.CAN_TxRx(
+//         requestCommand.length ~/ 2, 
+//         requestCommand
+//       );
+
+//       if (responseArrayStatus.ecuResponseStatus == "NOERROR") {
+//         Uint8List rxBytes = responseArrayStatus.actualDataBytes!;
+//         int currentStatusByte = rxBytes[bitPosition - 1];
+        
+//         // Parse the complete command for comparison
+//         int completeByteVal = int.parse(completeCommand, radix: 16);
+        
+//         activeCon = false;
+        
+//         // Check if current byte matches any of the active commands
+//         for (var activeHex in activeCommands) {
+//           int activeByteVal = int.parse(activeHex, radix: 16);
+//           if (currentStatusByte == activeByteVal) {
+//             activeCon = true;
+//           }
+//           print("Compare Byte = $currentStatusByte - $completeByteVal - $activeByteVal");
+//         }
+
+//         // 3. Status Evaluation Logic
+//         if (!activeCon) {
+//           testCondition = false;
+//           stopTimer = false;
+
+//           if (currentStatusByte == completeByteVal) {
+//             responseArrayStatus.ecuResponseStatus = "Test Completed";
+//           } else if (currentStatusByte == int.parse(failCommand, radix: 16)) {
+//             responseArrayStatus.ecuResponseStatus = "Test Aborted";
+//           }
+//         }
+//       } else {
+//         // Stop on ECU Error
+//         testCondition = stopTimer = false;
+//       }
+
+//       // Vital: Prevents the UI thread from locking up during the while loop
+//       await Future.delayed(const Duration(milliseconds: 100));
+//     }
+//   } else {
+//     // 4. Immediate Stop Logic
+//     stopTimer = testCondition = false;
+//     print("-------STOP COMMAND SENDING------- Stop");
+    
+//     responseArrayStatus = await _dongleComm.CAN_TxRx(
+//       stopCommand.length ~/ 2, 
+//       stopCommand
+//     );
+    
+//     if (responseArrayStatus.ecuResponseStatus == "NOERROR") {
+//       responseArrayStatus.ecuResponseStatus = "Test Stopped";
+//     }
+//   }
+
+//   return responseArrayStatus;
+// }
+
 Future<ResponseArrayStatus> iorTestParameters2({
-  required SeedKeyIndexType seedKeyIndex1,
-  required WriteParameterIndex writeParameterIndex,
-  required String startCommand,
-  required String requestCommand,
-  required String stopCommand,
-  required bool inputTestCondition,
-  required int bitPosition,
-  required List<String> activeCommands,
-  required String completeCommand,
-  required String failCommand,
-  required bool isStop,
-  required int timeBase,
-  required bool isTimebase,
+  SeedKeyIndexType? seedKeyIndex1,
+  WriteParameterIndex? writeParameterIndex,
+  String? startCommand,
+  String? requestCommand,
+  String? stopCommand,
+  bool? inputTestCondition,
+  int? bitPosition,
+  List<String>? activeCommands,
+  String? completeCommand,
+  String? failCommand,
+  bool? isStop,
+  int? timeBase,
+  bool? isTimebase,
 }) async {
   print("-------START IOR TEST METHOD-------");
+
   ResponseArrayStatus responseArrayStatus = ResponseArrayStatus();
 
-  if (!isStop) {
-    // 1. Timer Logic (Async Background Task)
-    if (isTimebase && timeBase > 0) {
+  bool stop = isStop ?? false;
+  bool timebaseEnabled = isTimebase ?? false;
+  int tb = timeBase ?? 0;
+
+  if (!stop) {
+
+    // TIMER LOGIC
+    if (timebaseEnabled && tb > 0) {
       stopTimer = true;
       testCondition = true;
-      int localTimeCounter = timeBase;
+      int localTimeCounter = tb;
 
       Timer.periodic(const Duration(seconds: 1), (timer) async {
-        localTimeCounter -= 1;
+        localTimeCounter--;
+
         print("Count : $localTimeCounter");
 
         if (localTimeCounter < 1 && testCondition) {
-          print("Condition True : $localTimeCounter");
-          stopTimer = testCondition = false;
+          stopTimer = false;
+          testCondition = false;
           timer.cancel();
-          
+
           print("-------STOP COMMAND SENDING-------");
-          // Note: In Flutter, we await the result rather than using .Result
+
           var stopResult = await _dongleComm.CAN_TxRx(
-            stopCommand.length ~/ 2, 
-            stopCommand
+            (stopCommand!.length ~/ 2),
+            stopCommand,
           );
-          
+
           if (stopResult.ecuResponseStatus == "NOERROR") {
-            print("Test Stopped successfully via Timer");
+            print("Test stopped via Timer");
           }
         }
 
@@ -1454,60 +1575,60 @@ Future<ResponseArrayStatus> iorTestParameters2({
       testCondition = true;
     }
 
-    // 2. Polling Loop (Request Status)
+    // POLLING LOOP
     while (testCondition) {
       responseArrayStatus = await _dongleComm.CAN_TxRx(
-        requestCommand.length ~/ 2, 
-        requestCommand
+        (requestCommand!.length ~/ 2),
+        requestCommand,
       );
 
       if (responseArrayStatus.ecuResponseStatus == "NOERROR") {
         Uint8List rxBytes = responseArrayStatus.actualDataBytes!;
-        int currentStatusByte = rxBytes[bitPosition - 1];
-        
-        // Parse the complete command for comparison
-        int completeByteVal = int.parse(completeCommand, radix: 16);
-        
+        int currentStatusByte = rxBytes[(bitPosition ?? 1) - 1];
+
+        int completeByteVal = int.parse(completeCommand!, radix: 16);
+
         activeCon = false;
-        
-        // Check if current byte matches any of the active commands
-        for (var activeHex in activeCommands) {
+
+        for (var activeHex in (activeCommands ?? [])) {
           int activeByteVal = int.parse(activeHex, radix: 16);
+
           if (currentStatusByte == activeByteVal) {
             activeCon = true;
           }
+
           print("Compare Byte = $currentStatusByte - $completeByteVal - $activeByteVal");
         }
 
-        // 3. Status Evaluation Logic
         if (!activeCon) {
           testCondition = false;
           stopTimer = false;
 
           if (currentStatusByte == completeByteVal) {
             responseArrayStatus.ecuResponseStatus = "Test Completed";
-          } else if (currentStatusByte == int.parse(failCommand, radix: 16)) {
+          } else if (currentStatusByte ==
+              int.parse(failCommand!, radix: 16)) {
             responseArrayStatus.ecuResponseStatus = "Test Aborted";
           }
         }
       } else {
-        // Stop on ECU Error
-        testCondition = stopTimer = false;
+        testCondition = false;
+        stopTimer = false;
       }
 
-      // Vital: Prevents the UI thread from locking up during the while loop
       await Future.delayed(const Duration(milliseconds: 100));
     }
   } else {
-    // 4. Immediate Stop Logic
-    stopTimer = testCondition = false;
+    stopTimer = false;
+    testCondition = false;
+
     print("-------STOP COMMAND SENDING------- Stop");
-    
+
     responseArrayStatus = await _dongleComm.CAN_TxRx(
-      stopCommand.length ~/ 2, 
-      stopCommand
+      (stopCommand!.length ~/ 2),
+      stopCommand,
     );
-    
+
     if (responseArrayStatus.ecuResponseStatus == "NOERROR") {
       responseArrayStatus.ecuResponseStatus = "Test Stopped";
     }

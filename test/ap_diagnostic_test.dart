@@ -591,10 +591,10 @@ void main() {
     test('Endianness: Should handle Little Endian conversion correctly', () async {
       // ignore: unused_local_variable
       final item = PIDFrameId(
-        frameId: "CF00400",
+        framID: "CF00400",
         pidDescription: "Engine Speed",
         startByte: "1",
-        byte: "2",
+        unit: "2",
         endian: "LITTLE", // Should reverse [0x64, 0x00] to 0x0064
         resolution: "1.0",
         offset: "0.0",
@@ -615,10 +615,10 @@ void main() {
       // Config: 1 byte total, start at bit 3, read 2 bits
       // ignore: unused_local_variable
       final item = PIDFrameId(
-        frameId: "123",
+        framID: "123",
         bitCoded: "1",
         startByte: "1",
-        byte: "1",
+        unit: "1",
         startBit: "3",
         noOfBits: "2",
       );
@@ -662,7 +662,7 @@ void main() {
       final item = PIDFrameId(
         unit: "ASCII",
         startByte: "1",
-        byte: "3",
+     
       );
       
       Uint8List pidBytes = Uint8List.fromList([0x41, 0x42, 0x43]); // ABC

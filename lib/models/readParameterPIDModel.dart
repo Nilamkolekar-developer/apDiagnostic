@@ -1,13 +1,15 @@
-import 'package:ap_diagnostic/enum/readParameters.dart';
-
-
 class ReadParameterPID {
   int? pidId;
-  String? pid; // The Hex PID (e.g., "F190" or "010C")
+  String? pid;
   int? totalLen;
   List<PidVariable>? variables;
 
-  ReadParameterPID({this.pidId, this.pid, this.totalLen, this.variables});
+  ReadParameterPID({
+    this.pidId,
+    this.pid,
+    this.totalLen,
+    this.variables,
+  });
 
   factory ReadParameterPID.fromJson(Map<String, dynamic> json) {
     return ReadParameterPID(
@@ -15,9 +17,20 @@ class ReadParameterPID {
       pid: json['pid'],
       totalLen: json['totalLen'],
       variables: json['variables'] != null
-          ? (json['variables'] as List).map((i) => PidVariable.fromJson(i)).toList()
-          : null,
+          ? (json['variables'] as List)
+              .map((e) => PidVariable.fromJson(e))
+              .toList()
+          : [],
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'pid_id': pidId,
+      'pid': pid,
+      'totalLen': totalLen,
+      'variables': variables?.map((e) => e.toJson()).toList(),
+    };
   }
 }
 
@@ -25,7 +38,7 @@ class PidVariable {
   int? totalBytes;
   int? startByte;
   int? noOfBytes;
-  bool isBitcoded;
+  bool? isBitcoded;
   int? startBit;
   int? noofBits;
   String? datatype;
@@ -33,14 +46,14 @@ class PidVariable {
   double? offset;
   int? pidNumber;
   String? pidName;
-  ReadParameterIndex readParameterIndex;
+  int? readParameterIndex;
   List<SelectedParameterMessage>? messages;
 
   PidVariable({
     this.totalBytes,
     this.startByte,
     this.noOfBytes,
-    this.isBitcoded = false,
+    this.isBitcoded,
     this.startBit,
     this.noofBits,
     this.datatype,
@@ -48,7 +61,7 @@ class PidVariable {
     this.offset,
     this.pidNumber,
     this.pidName,
-    this.readParameterIndex = ReadParameterIndex.uds,
+    this.readParameterIndex,
     this.messages,
   });
 
@@ -57,7 +70,7 @@ class PidVariable {
       totalBytes: json['totalBytes'],
       startByte: json['startByte'],
       noOfBytes: json['noOfBytes'],
-      isBitcoded: json['IsBitcoded'] ?? false,
+      isBitcoded: json['IsBitcoded'],
       startBit: json['startBit'],
       noofBits: json['noofBits'],
       datatype: json['datatype'],
@@ -65,14 +78,31 @@ class PidVariable {
       offset: (json['offset'] as num?)?.toDouble(),
       pidNumber: json['pidNumber'],
       pidName: json['pidName'],
-      readParameterIndex: ReadParameterIndex.values.firstWhere(
-        (e) => e.index == json['readParameterIndex'],
-        orElse: () => ReadParameterIndex.uds,
-      ),
+      readParameterIndex: json['readParameterIndex'],
       messages: json['messages'] != null
-          ? (json['messages'] as List).map((i) => SelectedParameterMessage.fromJson(i)).toList()
-          : null,
+          ? (json['messages'] as List)
+              .map((e) => SelectedParameterMessage.fromJson(e))
+              .toList()
+          : [],
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'totalBytes': totalBytes,
+      'startByte': startByte,
+      'noOfBytes': noOfBytes,
+      'IsBitcoded': isBitcoded,
+      'startBit': startBit,
+      'noofBits': noofBits,
+      'datatype': datatype,
+      'resolution': resolution,
+      'offset': offset,
+      'pidNumber': pidNumber,
+      'pidName': pidName,
+      'readParameterIndex': readParameterIndex,
+      'messages': messages?.map((e) => e.toJson()).toList(),
+    };
   }
 }
 
@@ -80,7 +110,10 @@ class SelectedParameterMessage {
   String? code;
   String? message;
 
-  SelectedParameterMessage({this.code, this.message});
+  SelectedParameterMessage({
+    this.code,
+    this.message,
+  });
 
   factory SelectedParameterMessage.fromJson(Map<String, dynamic> json) {
     return SelectedParameterMessage(
@@ -88,47 +121,91 @@ class SelectedParameterMessage {
       message: json['message'],
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'code': code,
+      'message': message,
+    };
+  }
 }
 
 class PIDFrameId {
-  String? frameId;
+  String? framID;
   String? pidDescription;
   String? startByte;
-  String? byte;
+  String? byteValue;
   String? bitCoded;
   String? startBit;
   String? noOfBits;
   String? resolution;
   String? offset;
   String? unit;
+  dynamic messageType;
+  List<FrameOfPidMessage>? frameOfPidMessage;
   String? endian;
   String? numType;
-  List<FrameOfPidMessage>? frameOfPidMessage;
 
   PIDFrameId({
-    this.frameId, this.pidDescription, this.startByte, this.byte,
-    this.bitCoded, this.startBit, this.noOfBits, this.resolution,
-    this.offset, this.unit, this.endian, this.numType, this.frameOfPidMessage,
+    this.framID,
+    this.pidDescription,
+    this.startByte,
+    this.byteValue,
+    this.bitCoded,
+    this.startBit,
+    this.noOfBits,
+    this.resolution,
+    this.offset,
+    this.unit,
+    this.messageType,
+    this.frameOfPidMessage,
+    this.endian,
+    this.numType,
   });
 
   factory PIDFrameId.fromJson(Map<String, dynamic> json) {
     return PIDFrameId(
-      frameId: json['FramID'],
+      framID: json['FramID'],
       pidDescription: json['pid_description'],
       startByte: json['start_byte'],
-      byte: json['byte'],
+      byteValue: json['byte'],
       bitCoded: json['bit_coded'],
       startBit: json['start_bit'],
       noOfBits: json['no_of_bits'],
       resolution: json['resolution'],
       offset: json['offset'],
       unit: json['unit'],
+      messageType: json['message_type'],
+      frameOfPidMessage: json['frame_of_pid_message'] != null
+          ? (json['frame_of_pid_message'] as List)
+              .map((e) => FrameOfPidMessage.fromJson(e))
+              .toList()
+          : [],
       endian: json['endian'],
       numType: json['num_type'],
-      frameOfPidMessage: json['frame_of_pid_message'] != null
-          ? (json['frame_of_pid_message'] as List).map((i) => FrameOfPidMessage.fromJson(i)).toList()
-          : null,
     );
+  }
+
+  get byte => null;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'FramID': framID,
+      'pid_description': pidDescription,
+      'start_byte': startByte,
+      'byte': byteValue,
+      'bit_coded': bitCoded,
+      'start_bit': startBit,
+      'no_of_bits': noOfBits,
+      'resolution': resolution,
+      'offset': offset,
+      'unit': unit,
+      'message_type': messageType,
+      'frame_of_pid_message':
+          frameOfPidMessage?.map((e) => e.toJson()).toList(),
+      'endian': endian,
+      'num_type': numType,
+    };
   }
 }
 
@@ -136,12 +213,50 @@ class FrameOfPidMessage {
   String? code;
   String? message;
 
-  FrameOfPidMessage({this.code, this.message});
+  FrameOfPidMessage({
+    this.code,
+    this.message,
+  });
 
   factory FrameOfPidMessage.fromJson(Map<String, dynamic> json) {
     return FrameOfPidMessage(
       code: json['code'],
       message: json['message'],
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'code': code,
+      'message': message,
+    };
+  }
+}
+
+class IVNSelectedPID {
+  String? frameId;
+  List<PIDFrameId>? frameIds;
+
+  IVNSelectedPID({
+    this.frameId,
+    this.frameIds,
+  });
+
+  factory IVNSelectedPID.fromJson(Map<String, dynamic> json) {
+    return IVNSelectedPID(
+      frameId: json['frame_id'],
+      frameIds: json['frame_ids'] != null
+          ? (json['frame_ids'] as List)
+              .map((e) => PIDFrameId.fromJson(e))
+              .toList()
+          : [],
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'frame_id': frameId,
+      'frame_ids': frameIds?.map((e) => e.toJson()).toList(),
+    };
   }
 }
