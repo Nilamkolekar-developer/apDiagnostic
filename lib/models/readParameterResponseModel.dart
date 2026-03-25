@@ -5,38 +5,55 @@ class ReadParameterResponse {
   String? pidName;
   String? status;
   Uint8List? dataArray;
-  List<ReadParameterVariableResponse>? variables;
+  List<ReadParameterVariableResponse> variables; // Use empty list if null
 
   ReadParameterResponse({
     this.pidId,
     this.pidName,
     this.status,
     this.dataArray,
-    this.variables,
-  });
+    List<ReadParameterVariableResponse>? variables,
+  }) : variables = variables ?? [];
 
-  factory ReadParameterResponse.fromJson(Map<String, dynamic> json) {
-    return ReadParameterResponse(
-      pidId: json['pid_id'],
-      pidName: json['pid_name'],
-      status: json['Status'],
-      // Handling byte array conversion from JSON
-      dataArray: json['DataArray'] != null 
-          ? Uint8List.fromList(List<int>.from(json['DataArray'])) 
-          : null,
-      variables: json['Variables'] != null
-          ? (json['Variables'] as List)
-              .map((i) => ReadParameterVariableResponse.fromJson(i))
-              .toList()
-          : null,
-    );
+factory ReadParameterResponse.fromJson(Map<String, dynamic> json) {
+  Uint8List? parsedData;
+
+  final data = json['DataArray'];
+
+  if (data != null) {
+    if (data is List) {
+      parsedData = Uint8List.fromList(List<int>.from(data));
+    } else if (data is String) {
+      parsedData = Uint8List.fromList(data.codeUnits);
+    }
   }
+
+  return ReadParameterResponse(
+    pidId: json['pid_id'] as int?,
+    pidName: json['pid_name'] as String?,
+    status: json['Status'] as String?,
+    dataArray: parsedData,
+    variables: json['Variables'] != null
+        ? (json['Variables'] as List)
+            .map((i) => ReadParameterVariableResponse.fromJson(i))
+            .toList()
+        : [],
+  );
+}
+
+  Map<String, dynamic> toJson() => {
+        'pid_id': pidId,
+        'pid_name': pidName,
+        'Status': status,
+        'DataArray': dataArray?.toList(),
+        'Variables': variables.map((v) => v.toJson()).toList(),
+      };
 }
 
 class ReadParameterVariableResponse {
   int? pidNumber;
   String? pidName;
-  String? responseValue; // This is the final string (e.g., "850 RPM" or "12.5 V")
+  String? responseValue; // e.g., "850 RPM" or "12.5 V"
 
   ReadParameterVariableResponse({
     this.pidNumber,
@@ -51,6 +68,12 @@ class ReadParameterVariableResponse {
       responseValue: json['responseValue'],
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'pidNumber': pidNumber,
+        'pidName': pidName,
+        'responseValue': responseValue,
+      };
 }
 
 class ReadParameterResponseIvn {
@@ -68,10 +91,17 @@ class ReadParameterResponseIvn {
 
   factory ReadParameterResponseIvn.fromJson(Map<String, dynamic> json) {
     return ReadParameterResponseIvn(
-      status: json['Status'],
-      pidName: json['pidName'],
-      responseValue: json['responseValue'],
-      unit: json['Unit'],
+      status: json['Status'] ?? "",
+      pidName: json['pidName'] ?? "",
+      responseValue: json['responseValue'] ?? "",
+      unit: json['Unit'] ?? "",
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'Status': status,
+        'pidName': pidName,
+        'responseValue': responseValue,
+        'Unit': unit,
+      };
 }

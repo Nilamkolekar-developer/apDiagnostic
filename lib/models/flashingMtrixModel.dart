@@ -17,13 +17,24 @@ class FlashingMatrix {
 
   factory FlashingMatrix.fromJson(Map<String, dynamic> json) {
     return FlashingMatrix(
-      jsonStartAddress: json['JsonStartAddress'],
-      jsonEndAddress: json['JsonEndAddress'],
-      jsonData: json['JsonData'],
-      ecuMemMapStartAddress: json['ECUMemMapStartAddress'],
-      ecuMemMapEndAddress: json['ECUMemMapEndAddress'],
-      jsonCheckSum: json['JsonCheckSum'],
+      jsonStartAddress: json['JsonStartAddress'] ?? "",
+      jsonEndAddress: json['JsonEndAddress'] ?? "",
+      jsonData: json['JsonData'] ?? "",
+      ecuMemMapStartAddress: json['ECUMemMapStartAddress'] ?? "",
+      ecuMemMapEndAddress: json['ECUMemMapEndAddress'] ?? "",
+      jsonCheckSum: json['JsonCheckSum'] ?? "",
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'JsonStartAddress': jsonStartAddress,
+      'JsonEndAddress': jsonEndAddress,
+      'JsonData': jsonData,
+      'ECUMemMapStartAddress': ecuMemMapStartAddress,
+      'ECUMemMapEndAddress': ecuMemMapEndAddress,
+      'JsonCheckSum': jsonCheckSum,
+    };
   }
 }
 

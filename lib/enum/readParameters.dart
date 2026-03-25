@@ -1,4 +1,4 @@
 enum ReadParameterIndex {
   uds,
-  uds2sCompliment,
+   UDS_2S_COMPLIMENT,
 }
