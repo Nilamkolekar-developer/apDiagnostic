@@ -8,7 +8,7 @@ class FlashConfig {
   int? diagMode;
   int? sendSeedByte;
   int? seedKeyNumBytes;
-  SeedKeyIndexType? seedKeyIndex;
+  SEEDKEYINDEXTYPE? seedKeyIndex;
   String? addrDataFormat;
   int? sectorFrameTransferLen;
   int? sepTime;

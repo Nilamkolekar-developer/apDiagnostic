@@ -65,28 +65,25 @@ class PidVariable {
     this.messages,
   });
 
-  factory PidVariable.fromJson(Map<String, dynamic> json) {
-    return PidVariable(
-      totalBytes: json['totalBytes'],
-      startByte: json['startByte'],
-      noOfBytes: json['noOfBytes'],
-      isBitcoded: json['IsBitcoded'],
-      startBit: json['startBit'],
-      noofBits: json['noofBits'],
-      datatype: json['datatype'],
-      resolution: (json['resolution'] as num?)?.toDouble(),
-      offset: (json['offset'] as num?)?.toDouble(),
-      pidNumber: json['pidNumber'],
-      pidName: json['pidName'],
-      readParameterIndex: json['readParameterIndex'],
-      messages: json['messages'] != null
-          ? (json['messages'] as List)
-              .map((e) => SelectedParameterMessage.fromJson(e))
-              .toList()
-          : [],
-    );
-  }
-
+ factory PidVariable.fromJson(Map<String, dynamic> json) {
+  return PidVariable(
+    totalBytes: json['totalBytes'],
+    startByte: json['startByte'],
+    noOfBytes: json['noOfBytes'],
+    isBitcoded: json['IsBitcoded'],
+    startBit: json['startBit'],
+    noofBits: json['noofBits'],
+    datatype: json['datatype'],
+    resolution: (json['resolution'] as num?)?.toDouble(),
+    offset: (json['offset'] as num?)?.toDouble(),
+    pidNumber: json['pidNumber'],
+    pidName: json['pidName'],
+    readParameterIndex: json['readParameterIndex'],
+    messages: (json['messages'] as List<dynamic>?)
+        ?.map((e) => SelectedParameterMessage.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+}
   Map<String, dynamic> toJson() {
     return {
       'totalBytes': totalBytes,
