@@ -2125,7 +2125,7 @@ class UDSDiagnostic {
     realTimeBytesFlashed = 0;
   }
 
-  // Equivalent to List<LoopModel> loopModelList = new List<LoopModel>();
+  //   // Equivalent to List<LoopModel> loopModelList = new List<LoopModel>();
   List<LoopModel> loopModelList = [];
 
   Future<String?> flashInterpreter(
@@ -2342,49 +2342,81 @@ class UDSDiagnostic {
             );
             return reprogrammingResponse?.ecuResponseStatus ?? "ERROR";
           }
-
           if (command == "sendroutine") {
+            // Construct routine request command
             String routineReqCommand =
-                "3103${splitData[0].trim().substring(4)}";
+                "3103" + splitData[0].trim().substring(4);
 
             bool isRoutineLoop = true;
-
             while (isRoutineLoop) {
+              // Wait 500ms between each command send
               await Future.delayed(Duration(milliseconds: 500));
 
               print("Sending Command $routineReqCommand");
 
-              reprogrammingResponse = await _dongleComm.can2xTxRx(
-                routineReqCommand.length ~/ 2,
-                routineReqCommand,
+              var reprogrammingResponse = await _dongleComm.can2xTxRx(
+                routineReqCommand.length ~/ 2, // length in bytes
+                routineReqCommand, // sending as hex string
               );
 
               if (reprogrammingResponse.ecuResponseStatus != "NOERROR") {
                 print(
-                  "--------- reprogrammingResponse ERROR------------== ${reprogrammingResponse.ecuResponseStatus}",
+                  "--------- reprogrammingResponse ERROR: ${reprogrammingResponse.ecuResponseStatus}",
                 );
                 print(
-                  "---------reprogrammingResponse LOOP END------------== ${reprogrammingResponse.ecuResponseStatus}",
+                  "--------- reprogrammingResponse LOOP END: ${reprogrammingResponse.ecuResponseStatus}",
                 );
-
                 isRoutineLoop = false;
                 return reprogrammingResponse.ecuResponseStatus;
-              } else if (reprogrammingResponse.actualDataBytes![4] == 0x02) {
+              }
+              // Check ECU ActualDataBytes[4] status
+              else if (reprogrammingResponse.actualDataBytes![4] == 0x02) {
                 isRoutineLoop = false;
               } else if (reprogrammingResponse.actualDataBytes![4] == 0x01) {
                 isRoutineLoop = false;
+                // Optional: handle "Routine Test Aborted"
+                // return "Routine Test Aborted";
               } else if (reprogrammingResponse.actualDataBytes![4] == 0x04) {
                 isRoutineLoop = false;
               }
             }
           }
+          // if (command == "sendroutine") {
+          //   String routineReqCommand =
+          //       "3103${splitData[0].trim().substring(4)}";
+          //   bool isRoutineLoop = true;
+          //   while (isRoutineLoop) {
+          //     await Future.delayed(Duration(milliseconds: 50));
+          //     print("Sending Command $routineReqCommand");
+          //     reprogrammingResponse = await _dongleComm.can2xTxRx(
+          //       routineReqCommand.length ~/ 2,
+          //       routineReqCommand,
+          //     );
+          //     if (reprogrammingResponse.ecuResponseStatus != "NOERROR") {
+          //       print(
+          //         "--------- reprogrammingResponse ERROR------------== ${reprogrammingResponse.ecuResponseStatus}",
+          //       );
+          //       print(
+          //         "---------reprogrammingResponse LOOP END------------== ${reprogrammingResponse.ecuResponseStatus}",
+          //       );
+          //       isRoutineLoop = false;
+          //       return reprogrammingResponse.ecuResponseStatus;
+          //     } else if (reprogrammingResponse.actualDataBytes![4] == 0x02) {
+          //       isRoutineLoop = false;
+          //     } else if (reprogrammingResponse.actualDataBytes![4] == 0x01) {
+          //       isRoutineLoop = false;
+          //     } else if (reprogrammingResponse.actualDataBytes![4] == 0x04) {
+          //       isRoutineLoop = false;
+          //     }
+          //   }
+          // }
           // ================= ROUTINE CONTROL (KWP) =================
           else if (command == "sendroutinekwp") {
             String routineReqCommand = "33${splitData[0].substring(2, 4)}";
             bool isRoutineLoop = true;
 
             while (isRoutineLoop) {
-              await Future.delayed(const Duration(milliseconds: 500));
+              await Future.delayed(const Duration(milliseconds: 50));
               reprogrammingResponse = await _dongleComm.can2xTxRx(
                 routineReqCommand.length ~/ 2,
                 routineReqCommand,
@@ -2398,57 +2430,141 @@ class UDSDiagnostic {
           }
         }
         // ================= SEED / KEY =================
-        else if (command == "function" &&
-            info.contains("CalculateKeyFromSeed")) {
-          // Extract info inside brackets, e.g., [BOSCH_BS6_PROD, 4]
-          String sqrBktInfo = info.substring(
-            info.indexOf('[') + 1,
-            info.indexOf(']'),
-          );
-          List<String> bktParts = sqrBktInfo.split(',');
+        // else if (command == "function" &&
+        //         info.contains("CalculateKeyFromSeed")) {
+        //       // Extract info inside brackets, e.g., [BOSCH_BS6_PROD, 4]
+        //       String sqrBktInfo = info.substring(
+        //         info.indexOf('[') + 1,
+        //         info.indexOf(']'),
+        //       );
+        //       List<String> bktParts = sqrBktInfo.split(',');
+        //       String enumName = bktParts[0].trim().replaceAll('-', '_');
+        //       int seedLength = int.tryParse(bktParts[1].trim()) ?? 0;
+        //       // Map the string from the file to your Dart Enum
+        //       flashConfigData.seedKeyIndex = SEEDKEYINDEXTYPE.values.firstWhere(
+        //         (e) => e.toString().split('.').last == enumName,
+        //         orElse: () => SEEDKEYINDEXTYPE.GREAVES_BOSCH_BS6_PROD,
+        //       );
+        //       Uint8List seedArray = Uint8List(seedLength);
+        //       List<int> actualData = reprogrammingResponse?.actualDataBytes ?? [];
+        //       // UDS Seed Response is [0x67, SubFunc, Seed0, Seed1...]
+        //       // The actual seed starts at index 2.
+        //       if (actualData.length >= (seedLength + 2)) {
+        //         seedArray = Uint8List.fromList(
+        //           actualData.sublist(2, 2 + seedLength),
+        //         );
+        //         print("📋 Seed Received: ${byteArrayToHexString(seedArray)}");
+        //       } else {
+        //         return "ERROR_INVALID_SEED_LENGTH";
+        //       }
+        //       // If seed is all zeros, ECU might already be unlocked
+        //       if (seedArray.every((b) => b == 0)) {
+        //         print("ℹ️ Seed is all zeros, skipping key transmission.");
+        //         skipKey = true;
+        //       } else {
+        //         // Call the calculation class (Returns Map<String, dynamic>)
+        //         // ensure _calculateSeedKey is initialized in your constructor
+        //         Map<String, dynamic> result = _calculateSeedKey.calculateSeedKey(
+        //           flashConfigData.seedKeyIndex!,
+        //           seedArray.length,
+        //           seedArray,
+        //         );
+        //         if (result.containsKey('key') && result['numKeyBytes'] > 0) {
+        //           seedKey = Uint8List.fromList(result['key']);
+        //           print("🔑 Key Generated: ${byteArrayToHexString(seedKey)}");
+        //         } else {
+        //           print("❌ Seed-Key Calculation Failed");
+        //           return "ERROR_KEY_CALCULATION_FAILED";
+        //         }
+        //       }
+        //     }
+        else if (command == "function") {
+          if (info.contains("CalculateKeyFromSeed")) {
+            String seedkeynumbytes = "";
 
-          String enumName = bktParts[0].trim().replaceAll('-', '_');
-          int seedLength = int.tryParse(bktParts[1].trim()) ?? 0;
+            // 1. Extract content inside [ ... ]
+            int start = info.indexOf('[');
+            int end = info.indexOf(']');
+            if (start == -1 || end == -1) return "ERROR_PARSING_INFO";
 
-          // Map the string from the file to your Dart Enum
-          flashConfigData.seedKeyIndex = SEEDKEYINDEXTYPE.values.firstWhere(
-            (e) => e.toString().split('.').last == enumName,
-            orElse: () => SEEDKEYINDEXTYPE.GREAVES_BOSCH_BS6_PROD,
-          );
+            String sqrBktInfo = info.substring(start + 1, end);
 
-          Uint8List seedArray = Uint8List(seedLength);
-          List<int> actualData = reprogrammingResponse?.actualDataBytes ?? [];
+            if (sqrBktInfo.contains(',')) {
+              List<String> parts = sqrBktInfo.split(',');
+              String enumName = parts[0].trim().replaceAll('-', '_');
 
-          // UDS Seed Response is [0x67, SubFunc, Seed0, Seed1...]
-          // The actual seed starts at index 2.
-          if (actualData.length >= (seedLength + 2)) {
-            seedArray = Uint8List.fromList(
-              actualData.sublist(2, 2 + seedLength),
-            );
-            print("📋 Seed Received: ${byteArrayToHexString(seedArray)}");
-          } else {
-            return "ERROR_INVALID_SEED_LENGTH";
-          }
-
-          // If seed is all zeros, ECU might already be unlocked
-          if (seedArray.every((b) => b == 0)) {
-            print("ℹ️ Seed is all zeros, skipping key transmission.");
-            skipKey = true;
-          } else {
-            // Call the calculation class (Returns Map<String, dynamic>)
-            // ensure _calculateSeedKey is initialized in your constructor
-            Map<String, dynamic> result = _calculateSeedKey.calculateSeedKey(
-              flashConfigData.seedKeyIndex!,
-              seedArray.length,
-              seedArray,
-            );
-
-            if (result.containsKey('key') && result['numKeyBytes'] > 0) {
-              seedKey = Uint8List.fromList(result['key']);
-              print("🔑 Key Generated: ${byteArrayToHexString(seedKey)}");
+              // Safety: Use firstWhere with orElse to prevent "No element" error
+              flashConfigData.seedKeyIndex = SEEDKEYINDEXTYPE.values.firstWhere(
+                (e) => e.toString().split('.').last == enumName,
+                orElse: () => SEEDKEYINDEXTYPE.GREAVES_BOSCH_BS6_PROD,
+              );
+              seedkeynumbytes = parts[1].trim();
             } else {
-              print("❌ Seed-Key Calculation Failed");
-              return "ERROR_KEY_CALCULATION_FAILED";
+              seedkeynumbytes = sqrBktInfo.trim();
+            }
+
+            // 2. Determine seed length (Handle both Hex "08" and Decimal "8")
+            int seedLength = int.tryParse(seedkeynumbytes, radix: 16) ?? 0;
+            if (seedLength == 0)
+              seedLength = int.tryParse(seedkeynumbytes) ?? 0;
+
+            Uint8List seedArray = Uint8List(seedLength);
+
+            // 3. Extract Seed from ECU Response
+            List<int> actualData = reprogrammingResponse?.actualDataBytes ?? [];
+
+            if (actualData.length >= 2) {
+              // Correctly extract only the seed portion
+              int availableBytes = actualData.length - 2;
+              int bytesToCopy = availableBytes < seedLength
+                  ? availableBytes
+                  : seedLength;
+
+              for (int i = 0; i < bytesToCopy; i++) {
+                seedArray[i] = actualData[i + 2];
+              }
+            }
+
+            print(
+              "-------seed array = ${byteArrayToHexString(seedArray)}-------",
+            );
+
+            if (seedArray.every((x) => x == 0)) {
+              skipKey = true;
+              print("-------seed is zeros, skipping security-------");
+            } else {
+              calculateSeedkey = ECUCalculateSeedkey();
+              print(
+                "-------calculating key for index: ${flashConfigData.seedKeyIndex}-------",
+              );
+
+              // 4. Call calculation
+              Map<String, dynamic> result = calculateSeedkey.calculateSeedKey(
+                flashConfigData.seedKeyIndex!,
+                seedArray.length,
+                seedArray,
+              );
+
+              // 5. CRITICAL SAFETY CHECK: Prevent the RangeError
+              if (result.containsKey('key') && result['key'] != null) {
+                Uint8List tempKey = result['key'] is Uint8List
+                    ? result['key']
+                    : Uint8List.fromList(List<int>.from(result['key']));
+
+                if (tempKey.isNotEmpty) {
+                  // Success! Assign the generated key
+                  seedKey = tempKey;
+                  print(
+                    "-------get key response = ${byteArrayToHexString(seedKey)}-------",
+                  );
+                } else {
+                  print("❌ Calculation returned empty key buffer");
+                  return "ERROR_CALCULATION_EMPTY";
+                }
+              } else {
+                print("❌ Seed-Key Calculation Failed internally");
+                return "ERROR_KEY_CALCULATION_FAILED";
+              }
             }
           }
         }
@@ -2492,160 +2608,510 @@ class UDSDiagnostic {
           }
         }
         // ================= BULK DATA TRANSFER (Service 0x36) =================
+        // else if (command == "sendbulkdata") {
+        //   // 1️⃣ Parse sector info
+        //   List<String> splitInfo = info.split(',');
+        //   int blkSeqCnt = int.parse(splitInfo[1]);
+        //   int ind2 = info.indexOf(',', info.indexOf(',') + 1);
+        //   String transferInfo = info.substring(ind2 + 1);
+        //   List<String> transferSplitData = transferInfo.split('+');
+        //   // 2️⃣ Fixed frame size = 2000
+        //   const int sectorFrameTransferLen = 2000;
+        //   // 3️⃣ Preprocess template
+        //   final List<Uint8List> templateFixedParts = [];
+        //   final List<String> partTypes = [];
+        //   final List<int> partLengths = [];
+        //   final ByteData tempBD = ByteData(4);
+        //   for (var item in transferSplitData) {
+        //     String trimmed = item.trim();
+        //     if (RegExp(r'^[0-9a-fA-F]+$').hasMatch(trimmed)) {
+        //       partTypes.add('fixed');
+        //       templateFixedParts.add(Uint8List.fromList(hex.decode(trimmed)));
+        //       partLengths.add(0);
+        //     } else if (trimmed.contains("bsc")) {
+        //       partTypes.add('bsc');
+        //       templateFixedParts.add(Uint8List(0));
+        //       partLengths.add(1);
+        //     } else if (trimmed.contains("json_sectordata")) {
+        //       partTypes.add('data');
+        //       templateFixedParts.add(Uint8List(0));
+        //       partLengths.add(0);
+        //     } else if (trimmed.contains("json_strt_addr") ||
+        //         trimmed.contains("sectordatasent")) {
+        //       int len = int.parse(
+        //         trimmed.substring(
+        //           trimmed.indexOf(',') + 1,
+        //           trimmed.indexOf('>'),
+        //         ),
+        //         radix: 16,
+        //       );
+        //       partTypes.add(
+        //         trimmed.contains("json_strt_addr") ? 'addr' : 'len',
+        //       );
+        //       templateFixedParts.add(Uint8List(0));
+        //       partLengths.add(len);
+        //     }
+        //   }
+        //   // 4️⃣ Sector data & addresses
+        //   int index = isLoopPresent ? loopModelList.last.i! : currSectorIndex;
+        //   Uint8List sectorDataArray = Uint8List.fromList(
+        //     hex.decode(sectorData[index].jsonData!),
+        //   );
+        //   int startAddr = int.parse(
+        //     sectorData[index].jsonStartAddress!,
+        //     radix: 16,
+        //   );
+        //   int sectorNumBytes =
+        //       int.parse(sectorData[index].jsonEndAddress!, radix: 16) -
+        //       startAddr +
+        //       1;
+        //   // 5️⃣ Reusable buffer
+        //   final Uint8List reuseBuffer = Uint8List(sectorFrameTransferLen + 16);
+        //   int offset = 0;
+        //   // 6️⃣ Bulk transfer loop
+        //   while (offset < sectorNumBytes) {
+        //     // Always try to send 2000 bytes, last frame may be smaller
+        //     int chunkLen = (sectorNumBytes - offset) < sectorFrameTransferLen
+        //         ? (sectorNumBytes - offset)
+        //         : sectorFrameTransferLen;
+        //     int bufferPtr = 0;
+        //     for (int i = 0; i < partTypes.length; i++) {
+        //       String type = partTypes[i];
+        //       if (type == 'fixed') {
+        //         reuseBuffer.setRange(
+        //           bufferPtr,
+        //           bufferPtr + templateFixedParts[i].length,
+        //           templateFixedParts[i],
+        //         );
+        //         bufferPtr += templateFixedParts[i].length;
+        //       } else if (type == 'bsc') {
+        //         reuseBuffer[bufferPtr++] = blkSeqCnt & 0xFF;
+        //       } else if (type == 'data') {
+        //         reuseBuffer.setRange(
+        //           bufferPtr,
+        //           bufferPtr + chunkLen,
+        //           sectorDataArray,
+        //           offset,
+        //         );
+        //         bufferPtr += chunkLen;
+        //       } else if (type == 'addr' || type == 'len') {
+        //         int val = (type == 'addr') ? startAddr : chunkLen;
+        //         int len = partLengths[i];
+        //         tempBD.setUint32(0, val, Endian.big);
+        //         reuseBuffer.setRange(
+        //           bufferPtr,
+        //           bufferPtr + len,
+        //           tempBD.buffer.asUint8List(0, len),
+        //         );
+        //         bufferPtr += len;
+        //       }
+        //     }
+        //     // 7️⃣ Send frame
+        //     final frameToSend = reuseBuffer.sublist(0, bufferPtr);
+        //     int retry = 0;
+        //     ResponseArrayStatus response;
+        //     while (retry < 3) {
+        //       response = await _dongleComm.can2xTxRx(
+        //         frameToSend.length,
+        //         hex.encode(frameToSend),
+        //       );
+        //       if (response.ecuResponseStatus == "NOERROR") break;
+        //       retry++;
+        //       await Future.delayed(const Duration(milliseconds: 50));
+        //     }
+        //     // 8️⃣ Update counters
+        //     offset += chunkLen;
+        //     startAddr += chunkLen;
+        //     blkSeqCnt = (blkSeqCnt + 1) & 0xFF;
+        //     realTimeBytesFlashed += chunkLen;
+        //   }
+        //   print(
+        //     "✅ Sector bulk transfer complete: $sectorNumBytes bytes flashed",
+        //   );
+        // }
         else if (command == "sendbulkdata") {
           List<String> splitInfo = info.split(',');
-          int seqvarInitValue = int.parse(splitInfo[1]);
-
-          // Extract the transfer template (everything after the second comma)
-          int ind1 = info.indexOf(',');
-          int ind2 = info.indexOf(',', ind1 + 1);
+          int blkSeqCnt = int.parse(splitInfo[1]);
+          int ind2 = info.indexOf(',', info.indexOf(',') + 1);
           String transferInfo = info.substring(ind2 + 1);
+          List<String> transferSplitData = transferInfo.split('+');
 
-          // Find the json_sectordata placeholder to get the frame length from config
-          String jsonSectorDataPart = transferInfo
-              .split('+')
-              .firstWhere((x) => x.contains("json_sectordata"));
-          String sqrBktInfo = jsonSectorDataPart.substring(
-            jsonSectorDataPart.indexOf('[') + 1,
-            jsonSectorDataPart.indexOf(']'),
-          );
+          int sectorFrameTransferLen = 2000;
 
-          int sectorFrameTransferLen = 0;
-          if (sqrBktInfo.contains(',')) {
-            sectorFrameTransferLen = int.parse(
-              sqrBktInfo.split(',')[1].trim(),
-              radix: 16,
-            );
-          } else {
-            sectorFrameTransferLen = int.parse(sqrBktInfo.trim(), radix: 16);
-          }
-
-          // ⚠️ CRITICAL FIX: Buffer Cap
-          // Most VCIs/Dongles crash if you send > 1024 bytes in one TxRx call.
-          // Even if ECU allows 4095, we cap it here for stability.
-          if (sectorFrameTransferLen > 512) {
-            sectorFrameTransferLen = 512;
-          }
-
-          int blkSeqCnt = seqvarInitValue;
           int index = isLoopPresent ? loopModelList.last.i! : currSectorIndex;
-
-          // Prepare sector data and size
           Uint8List sectorDataArray = Uint8List.fromList(
             hex.decode(sectorData[index].jsonData!),
           );
-
-          int sectorNumBytes =
-              int.parse(sectorData[index].jsonEndAddress!, radix: 16) -
-              int.parse(sectorData[index].jsonStartAddress!, radix: 16) +
-              1;
-
-          int startAddr = int.parse(
+          int sectorStartAddr = int.parse(
             sectorData[index].jsonStartAddress!,
             radix: 16,
           );
+          int sectorNumBytes =
+              int.parse(sectorData[index].jsonEndAddress!, radix: 16) -
+              sectorStartAddr +
+              1;
 
-          // --- START BULK TRANSFER LOOP ---
-          for (int j = 0; j < sectorNumBytes;) {
-            try {
-              int currentTransferLen =
-                  (sectorNumBytes - j) < sectorFrameTransferLen
-                  ? (sectorNumBytes - j)
-                  : sectorFrameTransferLen;
+          int offset = 0;
+          while (offset < sectorNumBytes) {
+            int chunkLen = (sectorNumBytes - offset) < sectorFrameTransferLen
+                ? (sectorNumBytes - offset)
+                : sectorFrameTransferLen;
 
-              List<String> transferSplitData = transferInfo.split('+');
-              BytesBuilder nTxFrameBuilder = BytesBuilder();
+            BytesBuilder frameBuilder = BytesBuilder(copy: false);
+            for (var item in transferSplitData) {
+              String trimmed = item.trim();
 
-              for (var item in transferSplitData) {
-                String trimmedItem = item.trim();
-
-                // 1. Fixed Hex Bytes (e.g., "36")
-                if (RegExp(r'^[0-9a-fA-F]+$').hasMatch(trimmedItem)) {
-                  nTxFrameBuilder.add(hex.decode(trimmedItem));
-                }
-                // 2. Block Sequence Counter (bsc)
-                else if (trimmedItem.contains("bsc")) {
-                  nTxFrameBuilder.addByte(blkSeqCnt & 0xFF);
-                }
-                // 3. Actual Firmware Data (json_sectordata)
-                else if (trimmedItem.contains("json_sectordata")) {
-                  nTxFrameBuilder.add(
-                    sectorDataArray.sublist(j, j + currentTransferLen),
-                  );
-                }
-                // 4. Current Address Placeholder (json_strt_addr)
-                else if (trimmedItem.contains("json_strt_addr")) {
-                  int endIndex = trimmedItem.indexOf('>');
-                  String bracketString = trimmedItem.substring(1, endIndex);
-                  int copyLength = int.parse(
-                    bracketString.split(',')[1],
-                    radix: 16,
-                  );
-
-                  // Big Endian address conversion
-                  ByteData bd = ByteData(4)..setUint32(0, startAddr);
-                  Uint8List addrBytes = bd.buffer.asUint8List();
-
-                  if (addrBytes.length > copyLength) {
-                    addrBytes = addrBytes.sublist(
-                      addrBytes.length - copyLength,
-                    );
-                  }
-                  nTxFrameBuilder.add(addrBytes);
-                  // ❌ Removed 'startAddr += ...' from here (Fixes Address Sync Bug)
-                }
-                // 5. Bytes Sent in this frame (sectordatasent)
-                else if (trimmedItem.contains("sectordatasent")) {
-                  int endIndex = trimmedItem.indexOf('>');
-                  String bracketString = trimmedItem.substring(1, endIndex);
-                  int copyLength = int.parse(
-                    bracketString.split(',')[1],
-                    radix: 16,
-                  );
-
-                  ByteData bd = ByteData(4)..setUint32(0, currentTransferLen);
-                  Uint8List lenBytes = bd.buffer.asUint8List();
-
-                  if (lenBytes.length > copyLength) {
-                    lenBytes = lenBytes.sublist(lenBytes.length - copyLength);
-                  }
-                  nTxFrameBuilder.add(lenBytes);
-                }
-              }
-
-              Uint8List finalFrame = nTxFrameBuilder.toBytes();
-
-              // Send via Dongle
-              var bulkTransferResponse = await _dongleComm.can2xTxRx(
-                finalFrame.length,
-                hex.encode(finalFrame),
-              );
-
-              // ⚠️ Check for "No Resp From Dongle" or ECU Errors
-              if (bulkTransferResponse.ecuResponseStatus != "NOERROR") {
-                print(
-                  "🛑 BULK ERROR: ${bulkTransferResponse.ecuResponseStatus}",
+              if (RegExp(r'^[0-9a-fA-F]+$').hasMatch(trimmed)) {
+                frameBuilder.add(hex.decode(trimmed));
+              } else if (trimmed.contains("bsc")) {
+                frameBuilder.addByte(blkSeqCnt & 0xFF);
+              } else if (trimmed.contains("json_sectordata")) {
+                // Slice the firmware data
+                frameBuilder.add(
+                  sectorDataArray.sublist(offset, offset + chunkLen),
                 );
-                return bulkTransferResponse.ecuResponseStatus;
+              } else if (trimmed.contains("json_strt_addr")) {
+                int copyLength = int.parse(
+                  trimmed.substring(
+                    trimmed.indexOf(',') + 1,
+                    trimmed.indexOf('>'),
+                  ),
+                  radix: 16,
+                );
+                ByteData bd = ByteData(4)..setUint32(0, sectorStartAddr);
+                Uint8List addrBytes = bd.buffer.asUint8List();
+                frameBuilder.add(
+                  addrBytes.sublist(addrBytes.length - copyLength),
+                );
+              } else if (trimmed.contains("sectordatasent")) {
+                int copyLength = int.parse(
+                  trimmed.substring(
+                    trimmed.indexOf(',') + 1,
+                    trimmed.indexOf('>'),
+                  ),
+                  radix: 16,
+                );
+                ByteData bd = ByteData(4)..setUint32(0, chunkLen);
+                Uint8List lenBytes = bd.buffer.asUint8List();
+                frameBuilder.add(
+                  lenBytes.sublist(lenBytes.length - copyLength),
+                );
               }
-
-              // ✅ SUCCESSFUL CHUNK SENT: Now increment counters
-              j += currentTransferLen;
-              startAddr +=
-                  currentTransferLen; // Increment address by chunk size
-              realTimeBytesFlashed += currentTransferLen;
-
-              // UDS Sequence Counter: 0x01 -> 0xFF -> 0x00
-              blkSeqCnt++;
-              if (blkSeqCnt > 0xFF) blkSeqCnt = 0;
-
-              print("🚀 Block $blkSeqCnt sent. Total: $j / $sectorNumBytes");
-            } catch (e) {
-              print("❌ Bulk Loop Exception: $e");
-              return "exception";
             }
+
+            Uint8List finalFrame = frameBuilder.toBytes();
+            var response = await _dongleComm.can2xTxRx(
+              finalFrame.length,
+              hex.encode(finalFrame),
+            );
+
+            if (response.ecuResponseStatus != "NOERROR")
+              return response.ecuResponseStatus;
+
+            // Correct pointer updates
+            offset += chunkLen;
+            sectorStartAddr += chunkLen; // Move the ECU address pointer forward
+            realTimeBytesFlashed += chunkLen;
+            blkSeqCnt = (blkSeqCnt + 1) & 0xFF;
           }
         }
+        //         else if (command == "sendbulkdata") {
+        //   List<String> splitInfo = info.split(',');
+        //   int blkSeqCnt = int.parse(splitInfo[1]);
+        //   int ind1 = info.indexOf(',');
+        //   int ind2 = info.indexOf(',', ind1 + 1);
+        //   String transferInfo = info.substring(ind2 + 1);
+        //   List<String> transferSplitData = transferInfo.split('+');
+        //   // Override or force the frame length to 2000 bytes
+        //   int sectorFrameTransferLen = 2000;
+        //   int index = isLoopPresent ? loopModelList.last.i! : currSectorIndex;
+        //   Uint8List sectorDataArray = Uint8List.fromList(
+        //     hex.decode(sectorData[index].jsonData!),
+        //   );
+        //   int sectorStartAddr = int.parse(
+        //     sectorData[index].jsonStartAddress!,
+        //     radix: 16,
+        //   );
+        //   int sectorNumBytes =
+        //       int.parse(sectorData[index].jsonEndAddress!, radix: 16) -
+        //       sectorStartAddr +
+        //       1;
+        //   int offset = 0;
+        //   while (offset < sectorNumBytes) {
+        //     try {
+        //       // This correctly calculates if the remaining data is less than 2000
+        //       int chunkLen = (sectorNumBytes - offset) < sectorFrameTransferLen
+        //           ? (sectorNumBytes - offset)
+        //           : sectorFrameTransferLen;
+        //       BytesBuilder frameBuilder = BytesBuilder(copy: false);
+        //       for (var item in transferSplitData) {
+        //         String trimmed = item.trim();
+        //         if (RegExp(r'^[0-9a-fA-F]+$').hasMatch(trimmed)) {
+        //           frameBuilder.add(hex.decode(trimmed));
+        //         }
+        //         else if (trimmed.contains("bsc")) {
+        //           frameBuilder.addByte(blkSeqCnt & 0xFF);
+        //         }
+        //         else if (trimmed.contains("json_sectordata")) {
+        //           // ✅ SLICING: Takes exactly 'chunkLen' (max 2000) from the offset
+        //           frameBuilder.add(
+        //             sectorDataArray.sublist(offset, offset + chunkLen),
+        //           );
+        //         }
+        //         else if (trimmed.contains("json_strt_addr")) {
+        //           int endIndex = trimmed.indexOf('>');
+        //           String bracketString = trimmed.substring(1, endIndex);
+        //           int copyLength = int.parse(bracketString.split(',')[1], radix: 16);
+        //           ByteData bd = ByteData(4)..setUint32(0, sectorStartAddr);
+        //           Uint8List addrBytes = bd.buffer.asUint8List();
+        //           if (addrBytes.length > copyLength) {
+        //             addrBytes = addrBytes.sublist(addrBytes.length - copyLength);
+        //           }
+        //           frameBuilder.add(addrBytes);
+        //           // ✅ ADDRESS UPDATE: Move the pointer forward by the chunk we just sent
+        //           sectorStartAddr += chunkLen;
+        //         }
+        //         else if (trimmed.contains("sectordatasent")) {
+        //           int endIndex = trimmed.indexOf('>');
+        //           String bracketString = trimmed.substring(1, endIndex);
+        //           int copyLength = int.parse(bracketString.split(',')[1], radix: 16);
+        //           ByteData bd = ByteData(4)..setUint32(0, chunkLen);
+        //           Uint8List lenBytes = bd.buffer.asUint8List();
+        //           if (lenBytes.length > copyLength) {
+        //             lenBytes = lenBytes.sublist(lenBytes.length - copyLength);
+        //           }
+        //           frameBuilder.add(lenBytes);
+        //         }
+        //       }
+        //       Uint8List finalFrame = frameBuilder.toBytes();
+        //       // Send to hardware
+        //       var response = await _dongleComm.can2xTxRx(
+        //         finalFrame.length,
+        //         hex.encode(finalFrame),
+        //       );
+        //       if (response.ecuResponseStatus != "NOERROR") {
+        //         return response.ecuResponseStatus;
+        //       }
+        //       // ✅ COUNTER UPDATES
+        //       offset += chunkLen;
+        //       realTimeBytesFlashed += chunkLen;
+        //       blkSeqCnt = (blkSeqCnt + 1) & 0xFF;
+        //     } catch (e) {
+        //       return "exception";
+        //     }
+        //   }
+        // }
+        // else if (command == "sendbulkdata") {
+        //   List<String> splitInfo = info.split(',');
+        //   int blkSeqCnt = int.parse(splitInfo[1]);
+        //   // Extract transfer template after second comma
+        //   int ind1 = info.indexOf(',');
+        //   int ind2 = info.indexOf(',', ind1 + 1);
+        //   String transferInfo = info.substring(ind2 + 1);
+        //   List<String> transferSplitData = transferInfo.split('+');
+        //   // Find json_sectordata to get frame length
+        //   String jsonSectorDataPart = transferSplitData.firstWhere(
+        //     (x) => x.contains("json_sectordata"),
+        //   );
+        //   String sqrBktInfo = jsonSectorDataPart
+        //       .substring(
+        //         jsonSectorDataPart.indexOf('[') + 1,
+        //         jsonSectorDataPart.indexOf(']'),
+        //       )
+        //       .trim();
+        //   int sectorFrameTransferLen = sqrBktInfo.contains(',')
+        //       ? int.parse(sqrBktInfo.split(',')[1].trim(), radix: 16)
+        //       : int.parse(sqrBktInfo, radix: 16);
+        //   int index = isLoopPresent ? loopModelList.last.i! : currSectorIndex;
+        //   Uint8List sectorDataArray = Uint8List.fromList(
+        //     hex.decode(sectorData[index].jsonData!),
+        //   );
+        //   int sectorStartAddr = int.parse(
+        //     sectorData[index].jsonStartAddress!,
+        //     radix: 16,
+        //   );
+        //   int sectorNumBytes =
+        //       int.parse(sectorData[index].jsonEndAddress!, radix: 16) -
+        //       sectorStartAddr +
+        //       1;
+        //   int offset = 0;
+        //   while (offset < sectorNumBytes) {
+        //     try {
+        //       int chunkLen = (sectorNumBytes - offset) < sectorFrameTransferLen
+        //           ? (sectorNumBytes - offset)
+        //           : sectorFrameTransferLen;
+        //       // --- Build frame ---
+        //       BytesBuilder frameBuilder = BytesBuilder(copy: false);
+        //       for (var item in transferSplitData) {
+        //         String trimmed = item.trim();
+        //         // 1️⃣ Fixed Hex bytes
+        //         if (RegExp(r'^[0-9a-fA-F]+$').hasMatch(trimmed)) {
+        //           frameBuilder.add(hex.decode(trimmed));
+        //         }
+        //         // 2️⃣ Block Sequence Counter
+        //         else if (trimmed.contains("bsc")) {
+        //           frameBuilder.addByte(blkSeqCnt & 0xFF);
+        //         }
+        //         // 3️⃣ Firmware data
+        //         else if (trimmed.contains("json_sectordata")) {
+        //           frameBuilder.add(
+        //             sectorDataArray.sublist(offset, offset + chunkLen),
+        //           );
+        //         }
+        //         // 4️⃣ Current Address
+        //         else if (trimmed.contains("json_strt_addr")) {
+        //           int endIndex = trimmed.indexOf('>');
+        //           String bracketString = trimmed.substring(1, endIndex);
+        //           int copyLength = int.parse(
+        //             bracketString.split(',')[1],
+        //             radix: 16,
+        //           );
+        //           ByteData bd = ByteData(4)..setUint32(0, sectorStartAddr);
+        //           Uint8List addrBytes = bd.buffer.asUint8List();
+        //           if (addrBytes.length > copyLength) {
+        //             addrBytes = addrBytes.sublist(
+        //               addrBytes.length - copyLength,
+        //             );
+        //           }
+        //           frameBuilder.add(addrBytes);
+        //           // Increment address by full transfer length (like C#)
+        //           sectorStartAddr += sectorFrameTransferLen;
+        //         }
+        //         // 5️⃣ Bytes sent in this frame
+        //         else if (trimmed.contains("sectordatasent")) {
+        //           int endIndex = trimmed.indexOf('>');
+        //           String bracketString = trimmed.substring(1, endIndex);
+        //           int copyLength = int.parse(
+        //             bracketString.split(',')[1],
+        //             radix: 16,
+        //           );
+        //           ByteData bd = ByteData(4)..setUint32(0, chunkLen);
+        //           Uint8List lenBytes = bd.buffer.asUint8List();
+        //           if (lenBytes.length > copyLength) {
+        //             lenBytes = lenBytes.sublist(lenBytes.length - copyLength);
+        //           }
+        //           frameBuilder.add(lenBytes);
+        //         }
+        //       }
+        //       Uint8List finalFrame = frameBuilder.toBytes();
+        //       // --- Send via Dongle ---
+        //       var response = await _dongleComm.can2xTxRx(
+        //         finalFrame.length,
+        //         hex.encode(finalFrame),
+        //       );
+        //       if (response.ecuResponseStatus != "NOERROR") {
+        //         print("🛑 BULK ERROR: ${response.ecuResponseStatus}");
+        //         return response.ecuResponseStatus;
+        //       }
+        //       // Increment counters
+        //       offset += chunkLen;
+        //       realTimeBytesFlashed += chunkLen;
+        //       blkSeqCnt = (blkSeqCnt + 1) & 0xFF;
+        //       print(
+        //         "🚀 Block $blkSeqCnt sent. Total: $offset / $sectorNumBytes",
+        //       );
+        //     } catch (e) {
+        //       print("❌ Bulk Exception: $e");
+        //       return "exception";
+        //     }
+        //   }
+        // }
+        //       else if (command == "sendbulkdata") {
+        //   List<String> splitInfo = info.split(',');
+        //   int seqvarInitValue = int.parse(splitInfo[1]);
+        //   // Extract the transfer template (everything after the second comma)
+        //   int ind1 = info.indexOf(',');
+        //   int ind2 = info.indexOf(',', ind1 + 1);
+        //   String transferInfo = info.substring(ind2 + 1);
+        //   // Parse json_sectordata frame length
+        //   String jsonSectorDataPart = transferInfo
+        //       .split('+')
+        //       .firstWhere((x) => x.contains("json_sectordata"));
+        //   String sqrBktInfo = jsonSectorDataPart.substring(
+        //     jsonSectorDataPart.indexOf('[') + 1,
+        //     jsonSectorDataPart.indexOf(']'),
+        //   );
+        //   int sectorFrameTransferLen = sqrBktInfo.contains(',')
+        //       ? int.parse(sqrBktInfo.split(',')[1].trim(), radix: 16)
+        //       : int.parse(sqrBktInfo.trim(), radix: 16);
+        //   int blkSeqCnt = seqvarInitValue;
+        //   int index = isLoopPresent ? loopModelList.last.i! : currSectorIndex;
+        //   // Prepare sector data once
+        //   Uint8List sectorDataArray = Uint8List.fromList(hex.decode(sectorData[index].jsonData!));
+        //   int sectorNumBytes = int.parse(sectorData[index].jsonEndAddress!, radix: 16) -
+        //       int.parse(sectorData[index].jsonStartAddress!, radix: 16) +
+        //       1;
+        //   int startAddr = int.parse(sectorData[index].jsonStartAddress!, radix: 16);
+        //   // Pre-split transfer template once
+        //   List<String> transferSplitData = transferInfo.split('+');
+        //   // Precompute fixed hex bytes
+        //   List<Uint8List?> fixedHexBytes = transferSplitData.map((item) {
+        //     String trimmed = item.trim();
+        //     return RegExp(r'^[0-9a-fA-F]+$').hasMatch(trimmed)
+        //         ? Uint8List.fromList(hex.decode(trimmed))
+        //         : null;
+        //   }).toList();
+        //   // Reusable ByteData buffer for addresses/lengths
+        //   ByteData tempBuffer = ByteData(4);
+        //   int j = 0;
+        //   while (j < sectorNumBytes) {
+        //     try {
+        //       int currentTransferLen = (sectorNumBytes - j) < sectorFrameTransferLen
+        //           ? (sectorNumBytes - j)
+        //           : sectorFrameTransferLen;
+        //       BytesBuilder nTxFrameBuilder = BytesBuilder();
+        //       for (int k = 0; k < transferSplitData.length; k++) {
+        //         String item = transferSplitData[k].trim();
+        //         if (fixedHexBytes[k] != null) {
+        //           nTxFrameBuilder.add(fixedHexBytes[k]!);
+        //         } else if (item.contains("bsc")) {
+        //           nTxFrameBuilder.addByte(blkSeqCnt & 0xFF);
+        //         } else if (item.contains("json_sectordata")) {
+        //           // Use view instead of sublist to avoid copy
+        //           nTxFrameBuilder.add(sectorDataArray.buffer.asUint8List(j, currentTransferLen));
+        //         } else if (item.contains("json_strt_addr")) {
+        //           int endIndex = item.indexOf('>');
+        //           String bracketString = item.substring(1, endIndex);
+        //           int copyLength = int.parse(bracketString.split(',')[1], radix: 16);
+        //           tempBuffer.setUint32(0, startAddr);
+        //           Uint8List addrBytes = tempBuffer.buffer.asUint8List();
+        //           if (addrBytes.length > copyLength) {
+        //             addrBytes = addrBytes.sublist(addrBytes.length - copyLength);
+        //           }
+        //           nTxFrameBuilder.add(addrBytes);
+        //           startAddr += sectorFrameTransferLen;
+        //         } else if (item.contains("sectordatasent")) {
+        //           int endIndex = item.indexOf('>');
+        //           String bracketString = item.substring(1, endIndex);
+        //           int copyLength = int.parse(bracketString.split(',')[1], radix: 16);
+        //           tempBuffer.setUint32(0, currentTransferLen);
+        //           Uint8List lenBytes = tempBuffer.buffer.asUint8List();
+        //           if (lenBytes.length > copyLength) {
+        //             lenBytes = lenBytes.sublist(lenBytes.length - copyLength);
+        //           }
+        //           nTxFrameBuilder.add(lenBytes);
+        //         }
+        //       }
+        //       // Increment global offset
+        //       j += currentTransferLen;
+        //       Uint8List finalFrame = nTxFrameBuilder.toBytes();
+        //       // Send via Dongle
+        //       var bulkTransferResponse = await _dongleComm.can2xTxRx(
+        //         finalFrame.length,
+        //         hex.encode(finalFrame),
+        //       );
+        //       blkSeqCnt = (blkSeqCnt + 1) & 0xFF; // wrap-around 0x00-0xFF
+        //       if (bulkTransferResponse.ecuResponseStatus != "NOERROR") {
+        //         return bulkTransferResponse.ecuResponseStatus ?? "ERROR";
+        //       }
+        //       // Update progress (optional)
+        //       realTimeBytesFlashed += currentTransferLen;
+        //     } catch (e) {
+        //       print("ELMZ: Exception == $e");
+        //       return "exception";
+        //     }
+        //   }
+        // }
         // ================= SLEEP / PROTOCOL =================
         else if (command == "sleep") {
           await Future.delayed(Duration(milliseconds: int.parse(info)));
